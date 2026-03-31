@@ -834,11 +834,22 @@
       }
     });
 
-    // High-Power Real-time Sync (Contractor)
-    db.collection('jobs').where('postedBy', '==', u.phone || u.email).onSnapshot(snap => {
-      window.contractor_jobs = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
-      renderDashboard();
-      if(document.getElementById('tab-bookings').classList.contains('active')) renderMyJobs();
+    // Real-time Sync (Enhanced with explicit UID check)
+    auth.onAuthStateChanged(user => {
+      if(user) {
+        db.collection('jobs').where('contractorId', '==', user.uid).onSnapshot(snap => {
+          window.contractor_jobs = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+          renderDashboard();
+          if(document.getElementById('tab-bookings').classList.contains('active')) renderMyJobs();
+        });
+      } else {
+        // Fallback for non-firebase sessions (e.g. legacy or guest)
+        db.collection('jobs').where('postedBy', '==', u.phone || u.email).onSnapshot(snap => {
+           window.contractor_jobs = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+           renderDashboard();
+           if(document.getElementById('tab-bookings').classList.contains('active')) renderMyJobs();
+        });
+      }
     });
 
     function getJobs() { return window.contractor_jobs || []; }
