@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TNPVC Connect Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDKs (Compat Version) -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+
+  /* ===== SPLASH SCREEN — NEW STYLE ===== */
+  #splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #F4F0FF;
+    overflow: hidden;
+    transition: opacity 0.7s ease, visibility 0.7s ease;
+  }
+  #splash-screen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Background decorative blobs */
+  .splash-blob {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .splash-blob-1 {
+    width: 320px; height: 320px;
+    top: -80px; right: -80px;
+    background: radial-gradient(circle, rgba(130,60,255,0.18) 0%, transparent 70%);
+  }
+  .splash-blob-2 {
+    width: 260px; height: 260px;
+    bottom: -60px; left: -60px;
+    background: radial-gradient(circle, rgba(80,30,200,0.12) 0%, transparent 70%);
+  }
+  .splash-blob-3 {
+    width: 180px; height: 180px;
+    bottom: 80px; right: 30px;
+    background: radial-gradient(circle, rgba(200,150,255,0.15) 0%, transparent 70%);
+  }
+
+  /* Ring pulse container */
+  .splash-ring-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 220px;
+    height: 220px;
+    margin-bottom: 28px;
+  }
+  .splash-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid rgba(106, 31, 194, 0.25);
+    animation: ringPulse 2.4s ease-out infinite;
+  }
+  .splash-ring:nth-child(1) { width: 180px; height: 180px; animation-delay: 0s; }
+  .splash-ring:nth-child(2) { width: 210px; height: 210px; animation-delay: 0.6s; }
+  .splash-ring:nth-child(3) { width: 240px; height: 240px; animation-delay: 1.2s; }
+  @keyframes ringPulse {
+    0%   { transform: scale(0.7); opacity: 0.8; }
+    100% { transform: scale(1.2); opacity: 0; }
+  }
+
+  /* Logo image */
+  .splash-logo-img {
+    position: relative;
+    z-index: 2;
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 8px 40px rgba(106,31,194,0.22), 0 2px 12px rgba(0,0,0,0.08);
+    animation: logoEntry 0.8s cubic-bezier(0.175,0.885,0.32,1.275) both;
+    overflow: hidden;
+  }
+  /* Shimmer sweep over logo */
+  .splash-logo-img::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+    background-size: 200% 100%;
+    animation: shimmer 2s 0.5s infinite;
+    border-radius: 50%;
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes logoEntry {
+    from { opacity: 0; transform: scale(0.6); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* Text block */
+  .splash-text-block {
+    text-align: center;
+    animation: textRise 0.6s 0.4s both ease-out;
+  }
+  @keyframes textRise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .splash-brand {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: #1A0044;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .splash-brand span { color: #6A1FC2; }
+  .splash-tagline {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #8B7BAB;
+    margin-top: 6px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Bottom progress bar */
+  .splash-progress-wrap {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    animation: fadeInDots 0.5s 0.6s both;
+  }
+  .splash-progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(106,31,194,0.15);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .splash-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #6A1FC2, #A855F7);
+    border-radius: 99px;
+    animation: progressFill 2.2s 0.3s ease-out forwards;
+  }
+  @keyframes progressFill {
+    0%   { width: 0%; }
+    80%  { width: 90%; }
+    100% { width: 100%; }
+  }
+  @keyframes fadeInDots {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .splash-loading-label {
+    text-align: center;
+    margin-top: 8px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #A08CC0;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Version badge */
+  .splash-version {
+    position: absolute;
+    bottom: 18px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 10px;
+    color: #C5B8E0;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  :root {
+    --brand: #6A1FC2;
+    --brand-dark: #5818A8;
+    --brand-light: #F5EFFF;
+    --text: #111111;
+    --text-muted: #888888;
+    --bg: #FFFFFF;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden;}
+
+  body {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+  }
+
+  .app-container {
+    width:100%;
+    max-width:440px;
+    height:100vh;
+    display:flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 16px; /* Reduced vertical padding */
+    position: relative;
+    justify-content: center; /* Center content vertically */
+    gap: 12px; /* Uniform gap */
+  }
+
+  .illustration-wrap {
+    text-align: center;
+    flex: 0 1 auto;
+  }
+  .illustration-wrap img {
+    width: 100%;
+    max-width: 240px; /* Large prominent logo */
+    height: auto;
+    border-radius: 20px;
+    /* Optional: add subtle shadow if it's a transparent logo */
+    filter: drop-shadow(0 10px 15px rgba(106,31,194,0.1));
+  }
+
+  .hello-text {
+    text-align: center;
+    margin: 10px 0; /* Reduced margin */
+  }
+  .hello-text h1 {
+    font-size: 34px; /* More compact title */
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.04em;
+  }
+  .hello-text p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.4;
+    padding: 0 10px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px; /* Slightly more compact buttons */
+    border-radius: 100px;
+    border: none;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 16px rgba(0, 133, 255, 0.15);
+  }
+
+  .btn-outline {
+    width: 100%;
+    padding: 14px;
+    border-radius: 100px;
+    border: 1.5px solid #DDD;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .signin-header {
+    margin-top: 10px;
+    margin-bottom: 30px;
+  }
+  .signin-header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    letter-spacing: -0.03em;
+  }
+  .signin-header p {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .input-field {
+    margin-bottom: 24px;
+  }
+  .input-field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .input-field input {
+    width: 100%;
+    padding: 10px 0;
+    border: none;
+    border-bottom: 1.5px solid #EEE;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--text);
+    background: transparent;
+  }
+  .input-field input:focus { outline: none; border-bottom-color: var(--brand); }
+
+  .forgot-link {
+    display: block;
+    text-align: center;
+    margin: 15px 0 25px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    text-decoration: none;
+  }
+
+  .social-footer {
+    text-align: center;
+    margin-top: auto;
+  }
+  .social-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .social-icons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px; /* Minimum bottom margin */
+    width: 100%;
+    padding: 0 4px;
+  }
+  .btn-google-wide {
+    width: 100%;
+    max-width: 320px;
+    height: 54px;
+    border-radius: 100px;
+    background: #FFF;
+    border: 1.5px solid #EEE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+  }
+  .btn-google-wide:active { transform: scale(0.98); background: #F8FAFC; }
+  .btn-google-wide svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .btn-google-wide span { font-size: 15px; font-weight: 700; color: #1F2937; }
+
+  .signup-link {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .signup-link a { color: var(--text); font-weight: 800; text-decoration: none; }
+
+  .hidden { display: none !important; }
+
+  /* Modal Style */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px); z-index: 2000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-card {
+    background: #FFF; width: 100%; max-width: 360px;
+    border-radius: 24px; padding: 32px; position: relative;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes modalPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  .close-modal {
+    position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #888;
+  }
+
+  .modal-card h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; text-align: center; }
+  .modal-card p { font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 24px; }
+
+  /* Premium Role Selection Screen */
+  #screen-role-select { background: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .role-container { width: 100%; max-width: 400px; text-align: center; }
+  .role-header h2 { font-size: 26px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+  .role-header p { font-size: 14px; color: #64748b; margin-bottom: 32px; font-weight: 600; }
+  
+  .role-options { display: flex; flex-direction: column; gap: 16px; margin-bottom: 32px; }
+  .role-box { 
+    background: #fff; border: 2.5px solid #f1f5f9; border-radius: 20px; padding: 20px;
+    display: flex; align-items: center; gap: 16px; cursor: pointer; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative; overflow: hidden;
+  }
+  .role-box:active { transform: scale(0.97); }
+  .role-box.active { border-color: #6A1FC2; background: #F5EFFF; box-shadow: 0 10px 20px rgba(106,31,194,0.08); }
+  
+  .role-icon-bg { 
+    width: 52px; height: 52px; border-radius: 14px; background: #f8fafc; 
+    display: flex; align-items: center; justify-content: center; font-size: 24px; transition: 0.3s;
+  }
+  .role-box.active .role-icon-bg { background: #6A1FC2; color: #fff; transform: scale(1.1); }
+  
+  .role-details { text-align: left; }
+  .role-details h4 { font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 2px; }
+  .role-details p { font-size: 12px; color: #64748b; font-weight: 600; line-height: 1.4; }
+  
+  .role-check { position: absolute; right: 20px; top: 50%; transform: translateY(-50%) scale(0); transition: 0.3s; color: #6A1FC2; font-size: 20px; }
+  .role-box.active .role-check { transform: translateY(-50%) scale(1); }
+  
+  #btn-role-continue { width: 100%; padding: 18px; border-radius: 18px; border: none; background: #0f172a; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; transition: 0.3s; }
+  #btn-role-continue:disabled { opacity: 0.5; cursor: not-allowed; }
+  #btn-role-continue:not(:disabled):hover { background: #1e293b; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+  /* ===== PREMIUM PROFILE SCREEN ===== */
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #fff;
+    border-radius: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  }
+  .toggle-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1A1A2E;
+  }
+  .toggle-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 50px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: #D1D5DB;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    top: 3px; left: 3px;
+    background: #FFF;
+    border-radius: 50%;
+    transition: transform 0.3s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .toggle-switch input:checked + .toggle-track { background: var(--brand); }
+  .toggle-switch input:checked + .toggle-track::after { transform: translateX(22px); }
+
+  /* Profile Screen Layout */
+  #screen-profile {
+    background: #F8FAFC !important;
+    padding: 0 !important;
+    overflow-y: auto !important;
+    display: block; /* Removed !important to let .hidden work */
+  }
+  #screen-profile .form-wrap {
+    padding: 0 24px 40px; /* Padding for internal form content */
+    margin-top: -30px; /* Overlap effect */
+    position: relative;
+    z-index: 10;
+  }
+
+  .profile-header-banner {
+    background: linear-gradient(rgba(106,31,194,0.6), rgba(168,85,247,0.6)), url('details.jpg'); /* Overlay + Image */
+    background-size: cover;
+    background-position: center;
+    padding: 30px 24px 70px;
+    position: relative;
+    text-align: center;
+  }
+  .profile-header-banner .profile-logo {
+    width: 60px;
+    height: 60px;
+    margin: -10px auto 14px;
+    display: block;
+    border-radius: 12px;
+    background: #FFF;
+    padding: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .profile-header-banner h1 { font-size: 24px; font-weight: 800; color: #fff; }
+  .profile-header-banner p { font-size: 13px; opacity: 0.85; margin-top: 4px; font-weight: 500; color: rgba(255,255,255,0.75); }
+  
+  /* Back Button Style */
+  .back-btn-profile {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.2s;
+  }
+  .back-btn-profile:active { transform: scale(0.9); background: rgba(255,255,255,0.3); }
+
+  /* Step pills */
+  .profile-steps {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .step-pill {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.3);
+    transition: all 0.3s;
+  }
+  .step-pill.active { background: #fff; width: 24px; }
+  .step-pill:not(.active) { width: 8px; }
+
+  /* Avatar floating out of header */
+  .profile-avatar-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: -48px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 5;
+  }
+  .profile-avatar-btn {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(0,85,255,0.18), 0 2px 8px rgba(0,0,0,0.1);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #fff;
+    overflow: hidden;
+  }
+  .profile-avatar-btn svg { opacity: 0.4; }
+  .profile-avatar-btn img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    display: none;
+  }
+  .avatar-edit-badge {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: #0085FF;
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .avatar-sub {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+
+  /* Form body */
+  .profile-form-body {
+    padding: 0 16px 32px;
+  }
+  /* Card section */
+  .pf-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 6px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .pf-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0085FF;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #F3F4F6;
+    margin-bottom: 4px;
+  }
+  .pf-card-title svg { flex-shrink: 0; }
+  /* Modern input row */
+  .pf-input-row {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+    border-bottom: 1px solid #F3F4F6;
+  }
+  .pf-input-row:last-child { border-bottom: none; }
+  .pf-input-row label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9CA3AF;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .pf-input-row input, .pf-input-row select {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111;
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+    padding: 0;
+    line-height: 1.4;
+  }
+  .pf-input-row select { cursor: pointer; }
+  .pf-input-row input::placeholder { color: #C4C9D4; font-weight: 500; }
+  .pf-input-row input:focus { color: #0085FF; }
+
+  /* Save button */
+  .btn-profile-save {
+    width: 100%;
+    padding: 17px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #6A1FC2, #A855F7);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 8px;
+    box-shadow: 0 6px 20px rgba(106,31,194,0.3);
+    letter-spacing: -0.01em;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-profile-save:active {
+    transform: scale(0.97);
+    box-shadow: 0 2px 8px rgba(106,31,194,0.2);
+  }
+
+  .pf-card { display: none; } /* Hide all steps by default */
+  .pf-card.active { display: block; animation: slideIn 0.3s ease-out; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .section-divider { display: none; }
+</style>
+</head>
+<body>
+
+  <!-- ===== SPLASH SCREEN — NEW STYLE ===== -->
+  <div id="splash-screen">
+    <!-- Decorative background blobs -->
+    <div class="splash-blob splash-blob-1"></div>
+    <div class="splash-blob splash-blob-2"></div>
+    <div class="splash-blob splash-blob-3"></div>
+
+    <!-- Pulsing rings + Logo -->
+    <div class="splash-ring-wrap">
+      <div class="splash-ring"></div>
+      <div class="splash-ring"></div>
+      <div class="splash-ring"></div>
+      <img src="logo.png" alt="TN-PVC Interiors" class="splash-logo-img">
+    </div>
+
+    <!-- Brand text -->
+    <div class="splash-text-block">
+      <div class="splash-brand">TN-PVC <span>Interiors</span></div>
+      <div class="splash-tagline">Tamil Nadu's #1 PVC Professional Network</div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="splash-progress-wrap">
+      <div class="splash-progress-track">
+        <div class="splash-progress-bar"></div>
+      </div>
+      <div class="splash-loading-label">Loading...</div>
+    </div>
+
+    <div class="splash-version">v2.0 · TN-PVC Interiors</div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- HELLO SCREEN -->
+    <div class="screen" id="screen-hello">
+      <div class="illustration-wrap">
+        <img src="logo.png" alt="TN-PVC Interiors Logo">
+      </div>
+
+      <div class="hello-text">
+        <h1>வணக்கம்!</h1>
+        <p>Tamil Nadu-வின் தொழில்முறை PVC நெட்வொர்க்கிற்கு உங்களை வரவேற்கிறோம். Join thousands of pros today.</p>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-primary" onclick="showAuth('login')">Login</button>
+        <button class="btn-outline" onclick="showAuth('signup')">Sign Up</button>
+      </div>
+
+      <div class="social-footer" style="margin-top:20px;">
+        <div class="social-label">Quick Access</div>
+        <div class="social-icons">
+          <div class="btn-google-wide" id="btn-google-login" onclick="window.handleGoogleImmediate()">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+            <span>Continue with Google</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen hidden" id="screen-auth">
+      <div class="signin-header">
+        <h1 id="auth-title">Welcome Back!</h1>
+        <p id="auth-sub">Sign in to Continue</p>
+      </div>
+
+      <div class="form-wrap">
+        <form id="auth-form" onsubmit="return false;">
+          <div class="input-field" id="wrap-name">
+            <label>Full Name</label>
+            <input type="text" id="a-name" placeholder="Enter your name" required>
+          </div>
+          <div class="input-field">
+            <label>Email Address</label>
+            <input type="email" id="a-user" placeholder="Enter your email" required>
+          </div>
+          <div class="input-field">
+            <label>Password</label>
+            <input type="password" id="a-pass" placeholder="*************" required>
+          </div>
+          <button type="submit" class="btn-primary" id="btn-submit">Sign In / Sign Up</button>
+          <button type="button" class="btn-outline" style="margin-top: 12px; background: #FFF; border-color: #EEE; color: #333;" onclick="showHello()">Back</button>
+        </form>
+      </div>
+
+      <div class="social-footer">
+        <div class="signup-link" id="tip-auth">
+          Don’t have an account? <a href="#" onclick="showAuth('signup')">Sign Up</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROLE SELECTION SCREEN (Premium Redesign) -->
+    <div class="screen hidden" id="screen-role-select">
+      <div class="role-container">
+        <div class="role-header">
+           <h2>Welcome to Hub!</h2>
+           <p>Tell us how you would like to join us today.</p>
+        </div>
+
+        <div class="role-options">
+          <div class="role-box" id="box-contractor" onclick="window.selectAppRole('contractor')">
+            <div class="role-icon-bg">🏢</div>
+            <div class="role-details">
+              <h4>I am a Contractor</h4>
+              <p>Looking to hire skilled workers and post new job orders.</p>
+            </div>
+            <div class="role-check">✓</div>
+          </div>
+
+          <div class="role-box" id="box-labour" onclick="window.selectAppRole('labour')">
+            <div class="role-icon-bg">👷</div>
+            <div class="role-details">
+              <h4>I am a Labour / Worker</h4>
+              <p>Looking for daily jobs and skilled work opportunities.</p>
+            </div>
+            <div class="role-check">✓</div>
+          </div>
+        </div>
+
+        <button id="btn-role-continue" disabled onclick="window.handleRoleNextStep()">
+          Go to Profile Setup &rarr;
+        </button>
+      </div>
+    </div>
+
+    <!-- PROFILE SETUP SCREEN -->
+    <div class="screen hidden" id="screen-profile">
+
+      <!-- Gradient Banner Header -->
+      <div class="profile-header-banner">
+        <div class="back-btn-profile" onclick="handleProfileBack()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </div>
+        <img src="logo.png" class="profile-logo" alt="Logo">
+        <h1>Complete Profile</h1>
+        <p>Fill in your details to get started</p>
+        <div class="profile-steps">
+          <div class="step-pill active"></div>
+          <div class="step-pill"></div>
+          <div class="step-pill"></div>
+          <div class="step-pill"></div>
+          <div class="step-pill"></div>
+          <div class="step-pill"></div> <!-- Total 6 Steps -->
+        </div>
+      </div>
+
+      <!-- Avatar floating over banner -->
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar-btn" onclick="document.getElementById('p-photo').click()">
+          <!-- Camera icon -->
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <circle cx="12" cy="13" r="4" stroke="#9CA3AF" stroke-width="1.8" fill="none"/>
+          </svg>
+          <img id="p-photo-preview" src="" alt="">
+          <input type="file" id="p-photo" accept="image/*" style="display:none;" onchange="previewPhoto(event)">
+          <div class="avatar-edit-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="white">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="avatar-sub">Tap to upload photo</div>
+
+      <!-- Form cards -->
+      <div class="profile-form-body">
+        <form id="profile-form" onsubmit="return false;">
+
+          <!-- STEP 1: Profile Photo -->
+          <div class="pf-card active">
+            <div class="pf-card-title">Profile Photo (Step 1/6)</div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px 0;">
+              <div class="avatar-circle" onclick="document.getElementById('p-photo-input').click()" style="width:100px; height:100px; border:3px solid var(--brand);">
+                <img src="logo.png" id="p-photo-preview" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
+                <div class="camera-badge" style="width:30px; height:30px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </div>
+              </div>
+              <input type="file" id="p-photo-input" hidden accept="image/*" onchange="previewPhoto(event)">
+              <p style="font-size:13px; color:#666; font-weight:600;">Choose your profile picture</p>
+            </div>
+          </div>
+
+          <!-- STEP 2: Personal Info -->
+          <div class="pf-card">
+            <div class="pf-card-title">Personal Info (Step 2/6)</div>
+            <div class="pf-input-row">
+              <label>Full Name *</label>
+              <input type="text" id="p-name" placeholder="e.g. Ravi Kumar" required>
+            </div>
+            <div class="pf-input-row">
+              <label>Phone Number *</label>
+              <input type="tel" id="p-phone" placeholder="9876543210" required maxlength="10">
+            </div>
+          </div>
+
+          <!-- STEP 3: Verification -->
+          <div class="pf-card">
+            <div class="pf-card-title">Verification (Step 3/6)</div>
+            <div class="pf-input-row">
+              <label>Aadhaar Number *</label>
+              <input type="text" id="p-aadhaar" placeholder="12-digit Aadhaar" required maxlength="12" inputmode="numeric">
+            </div>
+            <div class="pf-input-row">
+              <label>District *</label>
+              <select id="p-district" required>
+                <option value="" disabled selected>Select district</option>
+                <option>Ariyalur</option><option>Chengalpattu</option><option>Chennai</option>
+                <option>Coimbatore</option><option>Cuddalore</option><option>Dharmapuri</option>
+                <option>Dindigul</option><option>Erode</option><option>Kallakurichi</option>
+                <option>Kanchipuram</option><option>Kanyakumari</option><option>Karur</option>
+                <option>Krishnagiri</option><option>Madurai</option><option>Mayiladuthurai</option>
+                <option>Nagapattinam</option><option>Namakkal</option><option>Nilgiris</option>
+                <option>Perambalur</option><option>Pudukkottai</option><option>Ramanathapuram</option>
+                <option>Ranipet</option><option>Salem</option><option>Sivaganga</option>
+                <option>Tenkasi</option><option>Thanjavur</option><option>Theni</option>
+                <option>Thoothukudi</option><option>Tiruchirappalli</option><option>Tirunelveli</option>
+                <option>Tirupathur</option><option>Tiruppur</option><option>Tiruvallur</option>
+                <option>Tiruvannamalai</option><option>Tiruvarur</option><option>Vellore</option>
+                <option>Viluppuram</option><option>Virudhunagar</option>
+              </select>
+            </div>
+            <div class="pf-input-row" id="row-district-extra" style="display:none;">
+              <label>Additional District (Optional)</label>
+              <select id="p-district-extra">
+                <option value="" disabled selected>Select additional district</option>
+                <option>Ariyalur</option><option>Chengalpattu</option><option>Chennai</option>
+                <option>Coimbatore</option><option>Cuddalore</option><option>Dharmapuri</option>
+                <option>Dindigul</option><option>Erode</option><option>Kallakurichi</option>
+                <option>Kanchipuram</option><option>Kanyakumari</option><option>Karur</option>
+                <option>Krishnagiri</option><option>Madurai</option><option>Mayiladuthurai</option>
+                <option>Nagapattinam</option><option>Namakkal</option><option>Nilgiris</option>
+                <option>Perambalur</option><option>Pudukkottai</option><option>Ramanathapuram</option>
+                <option>Ranipet</option><option>Salem</option><option>Sivaganga</option>
+                <option>Tenkasi</option><option>Thanjavur</option><option>Theni</option>
+                <option>Thoothukudi</option><option>Tiruchirappalli</option><option>Tirunelveli</option>
+                <option>Tirupathur</option><option>Tiruppur</option><option>Tiruvallur</option>
+                <option>Tiruvannamalai</option><option>Tiruvarur</option><option>Vellore</option>
+                <option>Viluppuram</option><option>Virudhunagar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- STEP 3: Habitat -->
+          <div class="pf-card">
+            <div class="pf-card-title">Habitat (Step 3/5)</div>
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-label">Drinking Habit</div>
+                <div class="toggle-sub">Do you consume alcohol?</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="p-drinking">
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- STEP 4: Full Address -->
+          <div class="pf-card">
+            <div class="pf-card-title">Address (Step 4/5)</div>
+            <div class="pf-input-row">
+              <label>Full Residential Address *</label>
+              <input type="text" id="p-address" placeholder="Door No, Street, City" required>
+            </div>
+          </div>
+
+          <!-- STEP 5: Business -->
+          <div class="pf-card">
+            <div class="pf-card-title">Business (Step 5/5)</div>
+            <div class="pf-input-row">
+              <label>Do you have a Company/Store?</label>
+              <input type="text" id="p-store-name" placeholder="Company Name (Optional)">
+            </div>
+            <div class="pf-input-row">
+              <label>Company Address</label>
+              <input type="text" id="p-store-address" placeholder="Company Address">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:20px;">
+             <button type="button" class="btn-outline" style="flex:1; border-radius:12px; padding:12px;" onclick="moveProfileStep(-1)">Back</button>
+             <button type="button" class="btn-profile-save" style="flex:2; margin:0;" id="btn-save-profile" onclick="moveProfileStep(1)">
+               Next Step &#x2192;
+             </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <!-- ROLE MODAL -->
+  <div class="modal-overlay hidden" id="modal-role" onclick="closeModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="close-modal" onclick="closeModal()">&times;</div>
+      <h2>Select Your Role</h2>
+      <p>How do you want to use TNPVC Connect Hub?</p>
+      
+      <div class="modal-roles">
+        <button class="m-role-btn active" id="modal-role-contractor" onclick="setModalRole('contractor')">
+          <span>Contractor</span>
+        </button>
+        <button class="m-role-btn" id="modal-role-labour" onclick="setModalRole('labour')">
+          <span>Labour</span>
+        </button>
+      </div>
+      
+      <button class="btn-primary" id="btn-modal-continue" onclick="handleModalContinue()">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    // ===== SPLASH SCREEN LOGIC =====
+    (function initSplash() {
+      const splash = document.getElementById('splash-screen');
+      const MIN_SHOW = 2500; // ms
+      const startTime = Date.now();
+
+      function hideSplash() {
+        const elapsed = Date.now() - startTime;
+        const delay = Math.max(0, MIN_SHOW - elapsed);
+        setTimeout(() => {
+          splash.classList.add('hide');
+          setTimeout(() => { splash.remove(); }, 650);
+        }, delay);
+      }
+
+      // Store the hideSplash reference globally so session check can trigger it
+      window._hideSplash = hideSplash;
+
+      // Fallback: always hide after MAX_SHOW
+      setTimeout(hideSplash, 3500);
+    })();
+
+    // --- INSTANT SESSION RECOVERY ---
+    (function checkSession() {
+      try {
+        const uStr = localStorage.getItem('tnpvc_user');
+        if (uStr) {
+          const u = JSON.parse(uStr);
+          if (u && u.role && u.profileCompleted) {
+            // STRAIGHT TO MAIN PAGE - IF FULLY COMPLETED ONLY
+            if(window._hideSplash) window._hideSplash();
+            window.location.replace(u.role === 'labour' ? 'labour.html' : 'contractor.html');
+          }
+        }
+      } catch(e) {}
+    })();
+
+    // --- UI LOGIC ---
+    window.selectedRole = 'contractor';
+    window.authMethod = 'google';
+
+    // --- FIREBASE INITIALIZATION  // Firebase Safety Init
+    const firebaseConfig = { 
+      apiKey: "AIzaSyCMf099O5GYoumvMZGIYOKwJU96K9Djh8A", 
+      authDomain: "tnpvc-project.firebaseapp.com", 
+      projectId: "tnpvc-project", 
+      storageBucket: "tnpvc-project.firebasestorage.app", 
+      messagingSenderId: "568663363697", 
+      appId: "1:568663363697:web:a75cb28bd69d97b19f8bd0",
+      measurementId: "G-VNBJJXMLR6"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const googleProvider = new firebase.auth.GoogleAuthProvider();
+    const fbProvider = new firebase.auth.FacebookAuthProvider();
+
+    // --- GLOBAL UTILITIES ---
+    window.safeHide = function(id) { const el = document.getElementById(id); if(el) el.classList.add('hidden'); };
+    window.safeShow = function(id) { const el = document.getElementById(id); if(el) el.classList.remove('hidden'); };
+
+    window.proceedToApp = function(userData) {
+      if(!userData) return;
+      if (typeof userData === 'string') userData = JSON.parse(userData);
+      console.log("Proceeding to App for user:", userData.email, "Role:", userData.role);
+      
+      window.safeHide('screen-hello');
+      window.safeHide('screen-auth');
+      window.safeHide('screen-role-select');
+      window.safeHide('screen-profile');
+
+      const extraRow = document.getElementById('row-district-extra');
+      const pHeader = document.querySelector('#screen-profile h2');
+      
+      if (userData.role === 'labour') {
+         if(extraRow) extraRow.style.display = 'block';
+         if(pHeader) pHeader.textContent = 'Worker Profile Setup';
+      } else {
+         if(extraRow) extraRow.style.display = 'none';
+         if(pHeader) pHeader.textContent = 'Contractor Profile Setup';
+      }
+
+      // FORCE PROFILE COMPLETION IF LABOUR IS MISSING DISTRICT EXTRA (Multi-district filtering requirement)
+      const isLabourMissingExtra = (userData.role === 'labour' && !userData.districtExtra && userData.profileCompleted);
+      
+      if (!userData.profileCompleted || isLabourMissingExtra) {
+        console.log("Showing tailored profile setup screen for role:", userData.role);
+        window.safeShow('screen-profile');
+        const nameP = document.getElementById('p-name');
+        if(nameP) nameP.value = userData.name || '';
+      } else {
+        const targetUrl = userData.role === 'labour' ? 'labour.html' : 'contractor.html';
+        console.log("Everything perfect. Redirecting to:", targetUrl);
+        window.location.replace(targetUrl);
+      }
+    };
+
+    function showAuth(m) {
+      document.getElementById('screen-hello').classList.add('hidden');
+      document.getElementById('screen-auth').classList.remove('hidden');
+      
+      const isLogin = m === 'login';
+      document.getElementById('auth-title').textContent = isLogin ? 'Welcome Back!' : 'Create Account';
+      document.getElementById('auth-sub').textContent = isLogin ? 'Sign in to Continue' : 'Join TNPVC Connect Hub';
+      
+      const nameField = document.getElementById('wrap-name');
+      const nameInput = document.getElementById('a-name');
+      
+      if (isLogin) {
+        nameField.style.display = 'none';
+        nameInput.removeAttribute('required');
+      } else {
+        nameField.style.display = 'block';
+        nameInput.setAttribute('required', 'true');
+      }
+      
+      document.getElementById('btn-submit').textContent = isLogin ? 'Login Now' : 'Sign Up';
+    }
+
+    function showHello() {
+      const safeShow = (id) => { const el = document.getElementById(id); if(el) el.classList.remove('hidden'); };
+      const safeHide = (id) => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); };
+      
+      safeShow('screen-hello');
+      safeHide('screen-auth');
+      safeHide('screen-role-select');
+      safeHide('screen-profile');
+    }
+
+    window.selectAppRole = function(role) {
+      console.log("Role selected:", role);
+      window.selectedRole = role;
+      document.querySelectorAll('.role-box').forEach(c => c.classList.remove('active'));
+      const activeBox = document.getElementById('box-' + role);
+      if(activeBox) activeBox.classList.add('active');
+      
+      const btn = document.getElementById('btn-role-continue');
+      if(btn) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.textContent = 'Continue as ' + (role.charAt(0).toUpperCase() + role.slice(1));
+      }
+    };
+
+    window.handleRoleNextStep = function() {
+      const role = window.selectedRole;
+      console.log("Proceeding with role:", role);
+      
+      if(!role) {
+        alert("Please select a role to continue!");
+        return;
+      }
+      
+      const fbUser = auth.currentUser || window.pendingUser;
+      if(fbUser) {
+        const u = {
+          name: fbUser.displayName || 'TNPVC User',
+          email: fbUser.email || 'user@example.com',
+          role: role,
+          profileCompleted: false
+        };
+        localStorage.setItem('tnpvc_user', JSON.stringify(u));
+        console.log("Setting local session. Proceeding to profile setup...");
+        window.proceedToApp(u);
+      } else {
+        // Fallback session for UI testing
+        console.warn("No active user session found, using fallback for profile setup.");
+        window.executeAuthFallback("Role defined, missing session.");
+      }
+    };
+
+    // --- PROFILE COMPLETION LOGIC ---
+
+
+    window.saveProfile = function() {
+      try {
+        const name = document.getElementById('p-name').value.trim();
+        const phone = document.getElementById('p-phone').value.trim();
+        const aadhaar = document.getElementById('p-aadhaar').value.trim();
+        const district = document.getElementById('p-district').value;
+        const addr = document.getElementById('p-address').value.trim();
+        const storeName = document.getElementById('p-store-name').value.trim();
+        const storeAddress = document.getElementById('p-store-address').value.trim();
+        const pan = document.getElementById('p-pan').value.trim().toUpperCase();
+        const experience = document.getElementById('p-experience').value.trim();
+        const drinking = document.getElementById('p-drinking').checked;
+
+        if(!name || !phone || !aadhaar || !district || !addr) {
+           alert("Please fill all required details (Name, Phone, Aadhaar, District, Address)!");
+           return;
+        }
+
+        let u = JSON.parse(localStorage.getItem('tnpvc_user') || '{}');
+        u.name = name;
+        u.phone = phone;
+        u.aadhaar = aadhaar;
+        u.district = district;
+        u.address = addr;
+        u.storeName = storeName;
+        u.storeAddress = storeAddress;
+        u.pan = pan;
+        u.experience = experience;
+        u.drinkingHabit = drinking ? 'Yes' : 'No';
+        u.profileCompleted = true;
+        u.isSubscribed = true;
+        u.updatedAt = new Date().toISOString();
+        
+        localStorage.setItem('tnpvc_user', JSON.stringify(u));
+
+        // Disable button while saving
+        const btn = document.getElementById('btn-save-profile');
+        if(btn) { btn.textContent = 'Please wait...'; btn.disabled = true; }
+
+        // Go to payment screen IMMEDIATELY for responsiveness
+        window.proceedToApp(u);
+
+        // SYNC TO CLOUD IN BACKGROUND
+        if (typeof db !== 'undefined' && db) {
+          db.collection('users').doc(phone).set(u).catch(err => {
+            console.error("Delayed Cloud Sync Failed", err);
+          });
+        }
+      } catch (e) {
+        alert("Error: " + e.message);
+        console.error(e);
+      }
+    };
+
+    let currentProfileStep = 1;
+
+    window.moveProfileStep = function(n) {
+      const cards = document.querySelectorAll('.pf-card');
+      const pills = document.querySelectorAll('.step-pill');
+      
+      // Validation if moving forward
+      if(n > 0) {
+        const currentCard = cards[currentProfileStep - 1];
+        const inputs = currentCard.querySelectorAll('input[required], select[required]');
+        for(let i of inputs) {
+          if(!i.value) { alert("Please fill required details!"); return; }
+        }
+      }
+
+      currentProfileStep += n;
+      if(currentProfileStep < 1) currentProfileStep = 1;
+      if(currentProfileStep > cards.length) { 
+        saveProfile(); 
+        return; 
+      }
+
+      cards.forEach((c, idx) => {
+        c.classList.toggle('active', idx === currentProfileStep - 1);
+      });
+      pills.forEach((p, idx) => {
+        p.classList.toggle('active', idx === currentProfileStep - 1);
+      });
+    };
+
+    window.previewPhoto = function(e) {
+       const file = e.target.files[0];
+       if(file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+             const imgStep = document.getElementById('p-photo-preview-step');
+             if(imgStep) imgStep.src = ev.target.result;
+             
+             let u = JSON.parse(localStorage.getItem('tnpvc_user') || '{}');
+             u.photo = ev.target.result;
+             localStorage.setItem('tnpvc_user', JSON.stringify(u));
+          };
+          reader.readAsDataURL(file);
+       }
+    };
+
+    window.saveProfile = function() {
+      try {
+        const name = document.getElementById('p-name').value.trim();
+        const phone = document.getElementById('p-phone').value.trim();
+        const aadhaar = document.getElementById('p-aadhaar').value.trim();
+        const district = document.getElementById('p-district').value;
+        const districtExtra = document.getElementById('p-district-extra').value;
+        const addr = document.getElementById('p-address').value.trim();
+        const storeName = document.getElementById('p-store-name').value.trim();
+        const storeAddress = document.getElementById('p-store-address').value.trim();
+        const drinking = document.getElementById('p-drinking').checked;
+
+        let u = JSON.parse(localStorage.getItem('tnpvc_user') || '{}');
+        u.name = name;
+        u.phone = phone;
+        u.aadhaar = aadhaar;
+        u.district = district;
+        u.districtExtra = districtExtra || '';
+        u.address = addr;
+        u.storeName = storeName;
+        u.storeAddress = storeAddress;
+        u.drinkingHabit = drinking ? 'Yes' : 'No';
+        u.profileCompleted = true;
+        u.isSubscribed = true;
+        u.updatedAt = new Date().toISOString();
+        
+        localStorage.setItem('tnpvc_user', JSON.stringify(u));
+
+        const btn = document.getElementById('btn-save-profile');
+        if(btn) { btn.textContent = 'Launching...'; btn.disabled = true; }
+
+        window.proceedToApp(u);
+
+        if (typeof db !== 'undefined' && db) {
+          db.collection('users').doc(phone || u.email).set(u).catch(err => {
+            console.error("Cloud Sync Failed", err);
+          });
+        }
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    };
+
+    window.previewPhoto = function(e) {
+       const file = e.target.files[0];
+       if(file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+             const img = document.getElementById('p-photo-preview');
+             img.src = ev.target.result;
+             img.style.display = 'block';
+             let u = JSON.parse(localStorage.getItem('tnpvc_user') || '{}');
+             u.photo = ev.target.result;
+             localStorage.setItem('tnpvc_user', JSON.stringify(u));
+          };
+          reader.readAsDataURL(file);
+       }
+    };
+
+
+    // --- FALLBACK LOGIC ---
+    window.manualCreds = null;
+
+    window.executeAuthFallback = function(msg) {
+      // console.log("Auth Fallback Driven by:", msg);
+      const fakeUser = {
+        name: window.manualCreds ? window.manualCreds.name : 'TNPVC User',
+        email: window.manualCreds ? window.manualCreds.email : 'user@example.com',
+        role: window.selectedRole || 'contractor',
+        profileCompleted: false
+      };
+      localStorage.setItem('tnpvc_user', JSON.stringify(fakeUser));
+      window.proceedToApp(fakeUser);
+    };
+
+    window.handleGoogleImmediate = async () => {
+      window.authMethod = 'google';
+      localStorage.setItem('tnpvc_auth_method', 'google');
+
+      try {
+        // USE POPUP FOR INSTANT RESPONSE AND TO AVOID REDIRECT LOOPS
+        const result = await auth.signInWithPopup(googleProvider);
+        if (result && result.user) {
+          console.log("Popup Login Success:", result.user.email);
+          window.handleAuthSuccess(result.user);
+        }
+      } catch(e) {
+        console.error("Popup Error, trying redirect as fallback...", e);
+        try {
+          await auth.signInWithRedirect(googleProvider);
+        } catch(re) {
+          alert("Login Init Failed: " + re.message);
+        }
+      }
+    };
+
+    window.handleModalContinue = function() {
+      const loadingBtn = document.getElementById('btn-modal-continue');
+      if (loadingBtn) {
+        loadingBtn.textContent = 'Please wait...';
+        loadingBtn.disabled = true;
+      }
+
+      const role = window.selectedRole || 'contractor';
+      const user = auth.currentUser || window.pendingUser;
+      
+      if(user) {
+        const u = {
+          name: user.displayName || 'TNPVC User',
+          email: user.email,
+          role: role,
+          profileCompleted: false
+        };
+        localStorage.setItem('tnpvc_user', JSON.stringify(u));
+        window.proceedToApp(u);
+      } else {
+        // Fallback for manual or logic errors
+        window.executeAuthFallback('Session expired or role not set.');
+      }
+    };
+  </script>
+
+  <script>
+    // --- AUTH ACTIONS ---
+    window.firebaseProcessModal = async (loadingBtn) => {
+      try {
+        const role = window.selectedRole;
+        const method = window.authMethod;
+
+        if (method === 'manual-signup') {
+          const res = await auth.createUserWithEmailAndPassword(window.manualCreds.email, window.manualCreds.password);
+          await res.user.updateProfile({ displayName: window.manualCreds.name });
+          
+          const u = {
+            name: window.manualCreds.name || 'TNPVC User',
+            email: window.manualCreds.email,
+            role: role || 'contractor',
+            profileCompleted: false
+          };
+          localStorage.setItem('tnpvc_user', JSON.stringify(u));
+          window.proceedToApp(u);
+        } else {
+          // Normal manual/email login still uses the modal-first flow
+          localStorage.setItem('tnpvc_pending_role', role || 'contractor');
+          const provider = method === 'google' ? googleProvider : fbProvider;
+          await auth.signInWithRedirect(provider);
+        }
+      } catch (error) {
+        console.error("Auth Error", error);
+        
+        let errorMsg = error.message;
+        if (error.code === 'auth/unauthorized-domain') {
+          errorMsg = "Unauthorized Domain! Please add your Vercel URL to the 'Authorized Domains' list in Firebase Console (Authentication > Settings).";
+        }
+        
+        alert("Authentication Failed: " + errorMsg + "\n\nTip: Social Login only works on a Web Server (http/https). It will not work if you open the HTML file directly (file:///).");
+        
+        if (loadingBtn) {
+          loadingBtn.textContent = 'Continue';
+          loadingBtn.disabled = false;
+        }
+
+        // Trigger fallback if it's a domain error during production testing
+        if (error.code === 'auth/unauthorized-domain' || error.code === 'auth/popup-blocked') {
+           console.warn("Auth failed, activating fallback for testing purposes...");
+           window.executeAuthFallback('Auth Error: ' + error.message);
+        }
+      }
+    };
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById('a-user').value.trim();
+      const pass = document.getElementById('a-pass').value.trim();
+      const name = document.getElementById('a-name').value.trim();
+      const isLogin = document.getElementById('wrap-name').style.display === 'none';
+
+      if (!email || !pass) {
+        alert("Please enter a valid email and password.");
+        return;
+      }
+      
+      if (pass.length < 6) {
+        alert("Password must be at least 6 characters.");
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit');
+      const originalText = btn.textContent;
+      btn.textContent = 'Please wait...';
+      btn.disabled = true;
+
+      try {
+        if (isLogin) {
+          const res = await auth.signInWithEmailAndPassword(email, pass);
+          
+          let storedProfile = JSON.parse(localStorage.getItem('tnpvc_user') || '{}');
+          
+          // TRY TO FETCH FROM FIRESTORE TO SEE IF THEY ALREADY HAVE A PROFILE
+          try {
+            const userDoc = await db.collection('users').get();
+            // Since we use phone or email as doc ID, let's try searching by email
+            const q = await db.collection('users').where('email', '==', res.user.email).limit(1).get();
+            
+            if (!q.empty) {
+               storedProfile = q.docs[0].data();
+            }
+          } catch(e) { console.warn("Firestore fetch failed, relying on local state."); }
+
+          const finalRole = storedProfile.role || 'contractor';
+          const isCompleted = storedProfile.profileCompleted || false;
+
+          const u = { 
+            name: storedProfile.name || res.user.displayName || 'User', 
+            email: res.user.email,
+            role: finalRole,
+            profileCompleted: isCompleted,
+            ...storedProfile
+          };
+          localStorage.setItem('tnpvc_user', JSON.stringify(u));
+          window.proceedToApp(u);
+
+        } else {
+          if (!name) {
+             alert("Please enter your full name."); 
+             btn.textContent = originalText;
+             btn.disabled = false;
+             return; 
+          }
+          
+          window.manualCreds = { email: email, password: pass, name: name };
+          window.authMethod = 'manual-signup';
+          document.getElementById('modal-role').classList.remove('hidden');
+          
+          btn.textContent = originalText;
+          btn.disabled = false;
+        }
+      } catch (error) {
+        console.error("Manual Auth Error", error);
+        window.executeAuthFallback(error.message);
+      }
+    });
+
+    // Catch Redirect Result on Load
+    window.addEventListener('load', async () => {
+      try {
+        const result = await auth.getRedirectResult();
+        if (result && result.user) {
+          window.handleAuthSuccess(result.user);
+        } else {
+           // If no redirect, just ensure UI reflects current status
+           const uStr = localStorage.getItem('tnpvc_user');
+           if (uStr) {
+             const u = JSON.parse(uStr);
+             if (u.role && u.profileCompleted) {
+                // If they are on index.html but fully logged in, push them away
+                window.location.replace(u.role === 'labour' ? 'labour.html' : 'contractor.html');
+             }
+           }
+        }
+      } catch (error) {
+        console.error("Redirect Auth Error", error);
+        window.executeAuthFallback('Redirect Issue');
+      }
+    });
+
+    window.handleAuthSuccess = async (user) => {
+      if(!user) return;
+      console.log("Auth Success for:", user.email);
+
+      // Immediately hide welcome elements to avoid "coming back" feel
+      window.safeHide('screen-hello');
+      window.safeHide('screen-auth');
+
+      let existingProfile = null;
+      try {
+         const q = await db.collection('users').where('email', '==', user.email).limit(1).get();
+         if (!q.empty) {
+            existingProfile = q.docs[0].data();
+         }
+      } catch(e) { console.warn("Firestore fetch error", e); }
+
+      if (existingProfile && existingProfile.role && existingProfile.profileCompleted) {
+        // RETURNING COMPLETED USER
+        localStorage.setItem('tnpvc_user', JSON.stringify(existingProfile));
+        window.proceedToApp(existingProfile);
+      } else if (existingProfile && existingProfile.role) {
+        // RETURNING BUT PROFILE NOT COMPLETE
+        localStorage.setItem('tnpvc_user', JSON.stringify(existingProfile));
+        window.proceedToApp(existingProfile);
+      } else {
+        // BRAND NEW OR MISSING LOCAL DATA
+        window.pendingUser = user;
+        const u = { name: user.displayName || 'TNPVC User', email: user.email, profileCompleted: false };
+        localStorage.setItem('tnpvc_user', JSON.stringify(u));
+        
+        // Show role selection screen (New UI Replacement)
+        window.safeShow('screen-role-select');
+      }
+    };
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        console.log("Firebase User detected in background:", user.email);
+        const uStr = localStorage.getItem('tnpvc_user');
+        
+        // ONLY progress IF we are certain the user wants to (e.g. no session exists yet)
+        // or if they are already fully completed.
+        if (!uStr) {
+           // No local record? Then we need to identify them.
+           window.handleAuthSuccess(user);
+        } else {
+           const u = JSON.parse(uStr);
+           if (u.role && u.profileCompleted) {
+              // AUTO-REDIRECT COMPLETED USERS ONLY
+              const safeHide = (id) => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); };
+              safeHide('screen-hello');
+              safeHide('screen-auth');
+              window.location.replace(u.role === 'labour' ? 'labour.html' : 'contractor.html');
+           }
+           // IMPORTANT: If they are incomplete, WE STAY ON WELCOME PAGE until they click something or we verify status.
+        }
+      }
+    });
+  </script>
+</body>
+</html>
